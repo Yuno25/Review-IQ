@@ -1,0 +1,12 @@
+.env*
+.git
+.next
+node_modules
+*.log
+*.tsbuildinfo
+*.sql
+*.dump
+*.pem
+*.key
+*.zip
+prisma/seed.ts
