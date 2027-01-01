@@ -100,15 +100,23 @@ export async function getCurrentUser() {
 // ─── GitHub OAuth URLs ────────────────────────────────────────────────────────
 
 export function isGithubConfigured(): boolean {
-  return Boolean(
-    process.env.GITHUB_CLIENT_ID?.trim() &&
-    process.env.GITHUB_CLIENT_SECRET?.trim() &&
-    (process.env.NODE_ENV !== "production" || (
-      process.env.PREVIEW_GITHUB_IDS?.trim() && process.env.NEXT_PUBLIC_APP_URL?.startsWith("https://") &&
-      process.env.DATABASE_URL && /^[a-f0-9]{64}$/i.test(process.env.GITHUB_TOKEN_KEY ?? "") &&
-      (process.env.JWT_SECRET?.length ?? 0) >= 32
-    )),
-  );
+  const issues: string[] = [];
+  if (!process.env.GITHUB_CLIENT_ID?.trim()) issues.push("GITHUB_CLIENT_ID missing");
+  if (!process.env.GITHUB_CLIENT_SECRET?.trim()) issues.push("GITHUB_CLIENT_SECRET missing");
+  if (process.env.NODE_ENV === "production") {
+    if (!process.env.PREVIEW_GITHUB_IDS?.trim()) issues.push("PREVIEW_GITHUB_IDS missing");
+    if (!process.env.NEXT_PUBLIC_APP_URL?.startsWith("https://")) {
+      issues.push("NEXT_PUBLIC_APP_URL missing or must start with https://");
+    }
+    if (!process.env.DATABASE_URL) issues.push("DATABASE_URL missing");
+    if (!/^[a-f0-9]{64}$/i.test(process.env.GITHUB_TOKEN_KEY ?? "")) {
+      issues.push("GITHUB_TOKEN_KEY missing or not exactly 64 hex characters");
+    }
+    if ((process.env.JWT_SECRET?.length ?? 0) < 32) issues.push("JWT_SECRET missing or too short (minimum 32)");
+    // Only report fixed descriptions. Never log credentials or connection strings.
+    if (issues.length) console.warn("[auth-config] " + issues.join("; "));
+  }
+  return issues.length === 0;
 }
 
 export function getGithubAuthUrl(state: string): string {
