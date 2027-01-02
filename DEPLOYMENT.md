@@ -25,7 +25,7 @@ try {
 }
 ```
 
-This applies prisma/migrations/20270101000000_initial. Do not run the seed script. It deletes application records. Do not run the initial migration on an existing database created with db:push without baselining it first.
+This applies all pending migrations, including the initial schema and repository scan history. Do not run the seed script. It deletes application records. Do not run the initial migration on an existing database created with db:push without baselining it first.
 
 ## 3. Set Vercel environment variables for Preview
 
@@ -65,6 +65,12 @@ Choose the intended project and scope. Use the default npm run build command. Do
 - Open the configured hostname, sign in with an allowed GitHub account and connect a disposable project.
 - Run a repository review and check that progress and the final report appear. A review sends code excerpts to the AI provider and may consume paid quota.
 - The PR dashboard uses imported pull requests. Connecting a repository alone does not import them. Leave GITHUB_WEBHOOK_SECRET and REVIEW_WORKER_ENABLED unset for the initial private preview. Protected previews may block GitHub webhook delivery.
-- Checkout, invitations, automatic background reviews and repository report persistence are not included.
+- Checkout, invitations and automatic background reviews are not included.
+
+## Repository scan history
+
+For an existing Neon database already managed by Prisma migrations, reuse the masked PowerShell block in section 2 with its direct URL. Keep the existing database. Apply the 20270102000000_repository_reviews migration with `npm run db:deploy` against the intended database before releasing this version. The build regenerates Prisma Client. Previous in-browser reports cannot be backfilled.
+
+Each run stores its report, file paths, commit, model, prompt version and metrics in the workspace. Source excerpts are sent for inference but are not stored separately. Generated findings may quote code. Removing the repository deletes its scans. After deployment, run a new scan and open it from Reviews.
 
 For an existing local installation, keep your original .env and continue with npm.cmd run dev. Production-mode sign-in requires the HTTPS preview settings above.

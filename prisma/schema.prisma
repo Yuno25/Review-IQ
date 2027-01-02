@@ -126,6 +126,7 @@ model Repository {
 
   workspace     Workspace  @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   pullRequests  PullRequest[]
+  scans         RepositoryReview[]
 
   @@map("repositories")
 }
@@ -260,4 +261,29 @@ model UsageRecord {
 
   @@unique([workspaceId, month])
   @@map("usage_records")
+}
+
+model RepositoryReview {
+  id            String       @id @default(cuid())
+  repositoryId  String
+  repository    Repository   @relation(fields: [repositoryId], references: [id], onDelete: Cascade)
+  status        ReviewStatus @default(PENDING)
+  createdAt     DateTime     @default(now())
+  completedAt   DateTime?
+  commitSha     String?
+  sampledFiles  String[]     @default([])
+  model         String
+  promptVersion String
+  tokensUsed    Int?
+  durationMs    Int?
+  overallScore  Int?
+  grade         String?
+  result        Json?
+  criticalCount Int          @default(0)
+  highCount     Int          @default(0)
+  mediumCount   Int          @default(0)
+  lowCount      Int          @default(0)
+
+  @@index([repositoryId, createdAt, id])
+  @@map("repository_reviews")
 }

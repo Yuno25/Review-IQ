@@ -4,6 +4,9 @@ import { reviewModel } from "./review-model";
 
 
 
+// Bump when the audit instructions or sampling policy change.
+export const repoPromptVersion = "repo-v1";
+
 export interface RepoFile {
   path: string;
   content: string;
@@ -128,9 +131,10 @@ async function fetchFileContent(
   fullName: string,
   path: string,
   token: string,
+  commitSha: string,
 ): Promise<string> {
   const res = await fetch(
-    `https://api.github.com/repos/${fullName}/contents/${path}`,
+    `https://api.github.com/repos/${fullName}/contents/${path.split("/").map(encodeURIComponent).join("/")}?ref=${commitSha}`,
     {
       headers: {
         Authorization: `Bearer ${token}`,
@@ -150,11 +154,18 @@ export async function runRepoReview(
   fullName: string,
   branch: string,
   token: string,
-  onProgress?: (msg: string) => void,
-): Promise<RepoReviewResult> {
+  onProgress: (msg: string) => void,
+  onSample: (commitSha: string, sampledFiles: string[]) => Promise<void>,
+) {
   onProgress?.(`[INIT] Fetching repository tree for ${fullName}...`);
 
-  const tree = await fetchRepoTree(fullName, branch, token);
+  const head = await fetch(
+    `https://api.github.com/repos/${fullName}/commits/${encodeURIComponent(branch)}`,
+    { headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json" }, cache: "no-store" },
+  );
+  const commitSha: unknown = head.ok ? (await head.json()).sha : null;
+  if (typeof commitSha !== "string" || !/^[a-f0-9]{40}$/i.test(commitSha)) throw new Error("Cannot resolve branch.");
+  const tree = await fetchRepoTree(fullName, commitSha, token);
 
   // Filter to source files only
   const codeFiles = tree
@@ -194,7 +205,7 @@ export async function runRepoReview(
 
   const fileContents: RepoFile[] = [];
   for (const f of filesToRead) {
-    const content = await fetchFileContent(fullName, f.path, token);
+    const content = await fetchFileContent(fullName, f.path, token, commitSha);
     if (content) {
       fileContents.push({
         path: f.path,
@@ -205,6 +216,8 @@ export async function runRepoReview(
   }
 
   if (!fileContents.length) throw new Error("No supported source files could be read.");
+  const paths = fileContents.map(file => file.path);
+  await onSample(commitSha, paths);
   const totalLines = fileContents.reduce(
     (sum, f) => sum + f.content.split("\n").length,
     0,
@@ -266,11 +279,12 @@ Return ONLY valid JSON. No markdown. No backticks. No explanation. Raw JSON only
 
   const text = completion.choices[0]?.message?.content ?? "";
 
-  const result = parseRepoReview(text, fileContents.map(file => file.path));
+  const result = parseRepoReview(text, paths);
   onProgress?.(`[OK] Analysis complete`);
 
-  return {
+  const report: RepoReviewResult = {
     ...result,
     stats: { totalFiles: codeFiles.length, totalLines, languages },
   };
+  return { report, tokensUsed: completion.usage?.total_tokens ?? null };
 }

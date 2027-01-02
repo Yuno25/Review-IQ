@@ -43,6 +43,14 @@ const repository = z.object({
   recommendations: z.array(text),
 });
 
+export const savedReport = repository.extend({
+  stats: z.object({
+    totalFiles: z.number().int().nonnegative(),
+    totalLines: z.number().int().nonnegative(),
+    languages: z.record(z.string(), z.number()),
+  }),
+});
+
 function decode<T extends z.ZodTypeAny>(raw: string, schema: T): z.output<T> {
   const json = raw.trim().replace(/^```(?:json)?\s*([\s\S]*?)\s*```$/i, "$1");
   let value: unknown;

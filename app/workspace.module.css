@@ -103,9 +103,9 @@
 .panel { padding: var(--space); min-width: 0; }
 .row a, .tabs, .row select { font-size: 13px; color: #c1c9c4; }
 .row select { background: #181a19; padding: 6px; border: 1px solid var(--border); }
-.tabs { display: flex; gap: 18px; margin: 16px 0; }
-.tabs button { border-bottom: 2px solid transparent; padding-bottom: 5px; }
-.tabs [aria-pressed=true] { color: var(--mint); border-color: currentColor; }
+.tabs { display: flex; flex-wrap: wrap; gap: 18px; margin: 16px 0; }
+.tabs button, .tabs a { border-bottom: 2px solid transparent; padding-bottom: 5px; }
+.tabs [aria-pressed=true], .tabs [aria-current=page], .tabs a:hover { color: var(--mint); border-color: currentColor; }
 .chartEmpty, .empty { display: grid; place-items: center; text-align: center; padding: 18px; font-size: 13px; }
 .chartEmpty { height: 188px; background: repeating-linear-gradient(to bottom, transparent 0 45px, #262b28 46px); }
 .empty { min-height: 92px; margin-top: 16px; border-top: 1px dashed var(--border); }
